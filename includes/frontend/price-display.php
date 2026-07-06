@@ -5,45 +5,53 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Hide default WooCommerce prices for guests.
+ * Check for users who should NOT see B2B pricing/order options.
+ * Later expand this to include approval status or B2B role checks.
  */
-add_filter('woocommerce_get_price_html', 'hdmb2b_hide_prices_for_guests', 9999, 2);
-
-function hdmb2b_hide_prices_for_guests($price, $product) {
-
-    if (is_user_logged_in()) {
-        return $price;
-    }
-
-    return '';
+function hdmb2b_is_restricted_visitor() {
+    return !is_user_logged_in();
 }
 
 /**
- * Hide add-to-cart form/button for guests on single product pages.
+ * Hide default WooCommerce prices for restricted visitors.
  */
-add_action('wp', 'hdmb2b_hide_add_to_cart_for_guests');
+add_filter('woocommerce_get_price_html', 'hdmb2b_hide_prices_for_restricted_visitors', 9999, 2);
 
-function hdmb2b_hide_add_to_cart_for_guests() {
+function hdmb2b_hide_prices_for_restricted_visitors($price, $product) {
 
-    if (is_user_logged_in()) {
-        return;
+    if (hdmb2b_is_restricted_visitor()) {
+        return '';
     }
 
-    remove_action('woocommerce_single_product_summary', 'woocommerce_template_single_add_to_cart', 30);
+    return $price;
 }
 
 /**
- * Show login/request box for guests on single product pages.
+ * Disable purchasing for restricted visitors.
  */
-add_action('woocommerce_single_product_summary', 'hdmb2b_show_guest_price_box', 25);
+add_filter('woocommerce_is_purchasable', 'hdmb2b_disable_purchase_for_restricted_visitors', 9999, 2);
 
-function hdmb2b_show_guest_price_box() {
+function hdmb2b_disable_purchase_for_restricted_visitors($purchasable, $product) {
+
+    if (hdmb2b_is_restricted_visitor()) {
+        return false;
+    }
+
+    return $purchasable;
+}
+
+/**
+ * Show login/request box for restricted visitors on single product pages.
+ */
+add_action('woocommerce_single_product_summary', 'hdmb2b_show_restricted_visitor_price_box', 25);
+
+function hdmb2b_show_restricted_visitor_price_box() {
 
     if (!is_product()) {
         return;
     }
 
-    if (is_user_logged_in()) {
+    if (!hdmb2b_is_restricted_visitor()) {
         return;
     }
 
@@ -52,8 +60,8 @@ function hdmb2b_show_guest_price_box() {
     echo '<p>Log in or request B2B access to view your reseller price.</p>';
 
     echo '<div class="hdmb2b-price-login-actions">';
-    echo '<a class="button" href="' . esc_url(wp_login_url(get_permalink())) . '">Log in</a>';
-    echo '<a class="button hdmb2b-secondary-button" href="' . esc_url(site_url('/b2b-request/')) . '"> | Request a B2B account</a>';
+    echo '<a class="button" href="' . esc_url(wp_login_url(get_permalink())) . '">Log in</a> | ';
+    echo '<a class="button hdmb2b-secondary-button" href="' . esc_url(site_url('/b2b-request/')) . '">Request a B2B account</a>';
     echo '</div>';
 
     echo '</div>';
