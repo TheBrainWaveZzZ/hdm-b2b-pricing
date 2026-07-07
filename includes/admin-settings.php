@@ -73,7 +73,7 @@ function hdm_b2b_get_settings() {
     'options' => [
         'hidden'        => 'Hide all prices',
         'retail_only'   => 'Show recommended retail price only',
-        'login_message' => 'Show login/request message',
+        'login_message' => 'Show login/request message + hide prices',
     ],
 ],
         [

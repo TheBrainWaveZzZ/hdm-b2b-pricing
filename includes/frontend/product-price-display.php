@@ -64,10 +64,21 @@ function hdmb2b_show_product_price_box() {
     }
 
     if (hdmb2b_is_restricted_visitor()) {
+
+    $guest_mode = hdm_b2b_get_guest_price_display_mode();
+
+    if ($guest_mode === 'retail_only') {
+        hdmb2b_render_guest_retail_price_box($product);
+        return;
+    }
+
+    if ($guest_mode === 'login_message') {
         hdmb2b_render_guest_price_box();
         return;
     }
 
+    return;
+}
     hdmb2b_render_b2b_price_box($product);
 }
 
