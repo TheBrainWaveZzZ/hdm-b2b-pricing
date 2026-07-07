@@ -65,6 +65,18 @@ function hdm_b2b_get_settings() {
             ],
         ],
         [
+    'title'   => 'Guest price display',
+    'desc'    => 'Choose what visitors see before logging in.',
+    'id'      => 'hdm_b2b_guest_price_display_mode',
+    'type'    => 'select',
+    'default' => 'hidden',
+    'options' => [
+        'hidden'        => 'Hide all prices',
+        'retail_only'   => 'Show recommended retail price only',
+        'login_message' => 'Show login/request message',
+    ],
+],
+        [
     'title'   => 'Debug mode',
     'desc'    => 'Show B2B debug information to administrators only.',
     'id'      => 'hdm_b2b_debug_mode',
@@ -92,6 +104,26 @@ function hdm_b2b_get_pricing_mode() {
 
     if (!in_array($mode, $allowed_modes, true)) {
         return 'legacy';
+    }
+
+    return $mode;
+}
+
+/**
+ * Helper: get guest price display mode.
+ */
+function hdm_b2b_get_guest_price_display_mode() {
+
+    $mode = get_option('hdm_b2b_guest_price_display_mode', 'hidden');
+
+    $allowed_modes = [
+        'hidden',
+        'retail_only',
+        'login_message',
+    ];
+
+    if (!in_array($mode, $allowed_modes, true)) {
+        return 'hidden';
     }
 
     return $mode;
