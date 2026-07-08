@@ -77,3 +77,125 @@
     display:none !important;
 
 }
+
+/* ======================================================
+   Product Price Box
+====================================================== */
+
+.hdmb2b-price-box,
+.hdmb2b-price-login-box {
+    max-width: 420px;
+    margin: 24px 0;
+    padding: 22px 24px;
+    border: 1px solid #d9d9d9;
+    border-radius: 8px;
+    background: #fafafa;
+}
+
+.hdmb2b-price-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid #ececec;
+}
+
+.hdmb2b-price-row:last-of-type {
+    border-bottom: none;
+}
+
+.hdmb2b-price-label {
+    font-size: 13px;
+    color: #666;
+}
+
+.hdmb2b-price-value {
+    font-size: 20px;
+    font-weight: 700;
+    color: #111;
+    white-space: nowrap;
+}
+
+.hdmb2b-your-price .hdmb2b-price-value {
+    font-size: 36px;
+    font-weight: 700;
+}
+
+.hdmb2b-your-price .hdmb2b-price-label {
+    font-weight: 600;
+    color: #333;
+}
+
+.hdmb2b-retail-price .hdmb2b-price-value {
+    color: #777;
+    text-decoration: line-through;
+    font-size: 18px;
+}
+
+.hdmb2b-price-footer,
+.hdmb2b-price-note {
+    margin-top: 12px;
+    font-size: 12px;
+    color: #777;
+}
+
+.hdmb2b-tier-badge {
+    display: inline-block;
+    margin-bottom: 14px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    background: #111;
+    color: #fff;
+}
+
+/* Tier colors - neutral defaults */
+.hdmb2b-tier-silver {
+    background: #d9d9d9;
+    color: #222;
+}
+
+.hdmb2b-tier-gold {
+    background: #c9a227;
+    color: #111;
+}
+
+.hdmb2b-tier-platinum {
+    background: #e5e4e2;
+    color: #111;
+}
+
+.hdmb2b-tier-vip {
+    background: #111;
+    color: #fff;
+}
+
+
+/* ======================================================
+   Guest Login Box
+====================================================== */
+
+.hdmb2b-price-login-box strong {
+    display: block;
+    font-size: 18px;
+    margin-bottom: 8px;
+    color: #111;
+}
+
+.hdmb2b-price-login-box p {
+    margin: 0 0 16px;
+    color: #555;
+}
+
+.hdmb2b-price-login-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.hdmb2b-price-login-actions .button {
+    text-decoration: none;
+}

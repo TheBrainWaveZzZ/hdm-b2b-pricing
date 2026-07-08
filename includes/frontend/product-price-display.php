@@ -10,21 +10,28 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Central check for users who should not see B2B pricing/order options.
- * Later this can include B2B approval status or role checks.
+ * ------------------------------------------------------------------------
+ * Visitor checks
+ * ------------------------------------------------------------------------
  */
+
 function hdmb2b_is_restricted_visitor() {
     return !is_user_logged_in();
 }
 
 /**
- * Hide default WooCommerce price HTML on frontend.
- * The plugin renders its own product price box.
+ * ------------------------------------------------------------------------
+ * WooCommerce hooks
+ * ------------------------------------------------------------------------
+ */
+
+/**
+ * Hide default WooCommerce price.
  */
 add_filter('woocommerce_get_price_html', 'hdmb2b_hide_default_price_html', 9999, 2);
 
-function hdmb2b_hide_default_price_html($price, $product) {
-
+function hdmb2b_hide_default_price_html($price, $product)
+{
     if (is_admin()) {
         return $price;
     }
@@ -33,12 +40,12 @@ function hdmb2b_hide_default_price_html($price, $product) {
 }
 
 /**
- * Disable purchasing for restricted visitors.
+ * Disable purchasing for guests.
  */
 add_filter('woocommerce_is_purchasable', 'hdmb2b_disable_purchase_for_restricted_visitors', 9999, 2);
 
-function hdmb2b_disable_purchase_for_restricted_visitors($purchasable, $product) {
-
+function hdmb2b_disable_purchase_for_restricted_visitors($purchasable, $product)
+{
     if (hdmb2b_is_restricted_visitor()) {
         return false;
     }
@@ -47,12 +54,12 @@ function hdmb2b_disable_purchase_for_restricted_visitors($purchasable, $product)
 }
 
 /**
- * Single product-page price box router.
+ * Render product price box.
  */
 add_action('woocommerce_single_product_summary', 'hdmb2b_show_product_price_box', 25);
 
-function hdmb2b_show_product_price_box() {
-
+function hdmb2b_show_product_price_box()
+{
     if (!is_product()) {
         return;
     }
@@ -64,50 +71,58 @@ function hdmb2b_show_product_price_box() {
     }
 
     if (hdmb2b_is_restricted_visitor()) {
-
-    $guest_mode = hdm_b2b_get_guest_price_display_mode();
-
-    if ($guest_mode === 'retail_only') {
-        hdmb2b_render_guest_retail_price_box($product);
-        return;
-    }
-
-    if ($guest_mode === 'login_message') {
         hdmb2b_render_guest_price_box();
         return;
     }
 
-    return;
-}
     hdmb2b_render_b2b_price_box($product);
 }
 
 /**
- * Render guest login/request box.
+ * ------------------------------------------------------------------------
+ * Guest price box
+ * ------------------------------------------------------------------------
  */
-function hdmb2b_render_guest_price_box() {
 
-    echo '<div class="hdmb2b-price-login-box">';
-    echo '<strong>Price visible after B2B login</strong>';
-    echo '<p>Log in or request B2B access to view your reseller price.</p>';
+function hdmb2b_render_guest_price_box()
+{
+    ?>
 
-    echo '<div class="hdmb2b-price-login-actions">';
-    echo '<a class="button" href="' . esc_url(wp_login_url(get_permalink())) . '">Log in</a>';
-    echo '<a class="button hdmb2b-secondary-button" href="' . esc_url(site_url('/b2b-request/')) . '">Request a B2B account</a>';
-    echo '</div>';
+    <div class="hdmb2b-price-login-box">
 
-    echo '</div>';
+        <strong>Price visible after B2B login</strong>
+
+        <p>
+            Log in or request B2B access to view your reseller price.
+        </p>
+
+        <div class="hdmb2b-price-login-actions">
+
+            <a class="button"
+               href="<?php echo esc_url(wp_login_url(get_permalink())); ?>">
+                Log in
+            </a>
+
+            <a class="button hdmb2b-secondary-button"
+               href="<?php echo esc_url(site_url('/b2b-request/')); ?>">
+                Request a B2B account
+            </a>
+
+        </div>
+
+    </div>
+
+    <?php
 }
 
 /**
- * Render logged-in B2B price box.
+ * ------------------------------------------------------------------------
+ * Logged-in B2B price box
+ * ------------------------------------------------------------------------
  */
-function hdmb2b_render_b2b_price_box($product) {
 
-    if (!$product) {
-        return;
-    }
-
+function hdmb2b_render_b2b_price_box($product)
+{
     $product_id    = $product->get_id();
     $regular_price = (float) $product->get_regular_price();
     $b2b_price     = hdm_get_b2b_price($product_id, 1);
@@ -117,27 +132,59 @@ function hdmb2b_render_b2b_price_box($product) {
         return;
     }
 
-    echo '<div class="hdmb2b-b2b-price-box">';
+    ?>
 
-    /*if ($tier) {
-        echo '<div class="hdmb2b-tier-badge hdmb2b-tier-' . esc_attr($tier) . '">';
-        echo esc_html(strtoupper($tier));
-        echo '</div>';
-    } */
+    <div class="hdmb2b-price-box">
 
-    if ($regular_price) {
-        echo '<div class="hdmb2b-price-row hdmb2b-retail-price">';
-        echo '<span>Recommended Retail Price:</span> ';
-        echo '<strong>' . wp_kses_post(wc_price($regular_price)) . '</strong>';
-        echo '</div>';
-    }
+        <?php if ($tier) : ?>
 
-    echo '<div class="hdmb2b-price-row hdmb2b-your-price">';
-    echo '<span>Your B2B price:</span> ';
-    echo '<strong>' . wp_kses_post(wc_price($b2b_price)) . '</strong>';
-    echo '</div>';
+            <div class="hdmb2b-tier-badge hdmb2b-tier-<?php echo esc_attr($tier); ?>">
 
-    echo '<div class="hdmb2b-price-note">Prices excl. VAT</div>';
+                <?php echo esc_html(strtoupper($tier)); ?>
 
-    echo '</div>';
+            </div>
+
+        <?php endif; ?>
+
+        <?php if ($regular_price) : ?>
+
+            <div class="hdmb2b-price-row hdmb2b-retail-price">
+
+                <span class="hdmb2b-price-label">
+                    Recommended Retail Price
+                </span>
+
+                <strong class="hdmb2b-price-value">
+
+                    <?php echo wp_kses_post(wc_price($regular_price)); ?>
+
+                </strong>
+
+            </div>
+
+        <?php endif; ?>
+
+        <div class="hdmb2b-price-row hdmb2b-your-price">
+
+            <span class="hdmb2b-price-label">
+                Your B2B Price
+            </span>
+
+            <strong class="hdmb2b-price-value">
+
+                <?php echo wp_kses_post(wc_price($b2b_price)); ?>
+
+            </strong>
+
+        </div>
+
+        <div class="hdmb2b-price-footer">
+
+            Prices excl. VAT
+
+        </div>
+
+    </div>
+
+    <?php
 }
