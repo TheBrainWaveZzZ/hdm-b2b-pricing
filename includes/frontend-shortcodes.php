@@ -27,18 +27,22 @@ function hdm_show_b2b_price_box() {
 
     global $product;
 
-    if (!$product) {
+    $price_product = $product instanceof WC_Product
+        ? $product
+        : wc_get_product(get_the_ID());
+
+    if (!($price_product instanceof WC_Product) || $price_product->get_id() <= 0) {
         return;
     }
 
-    $product_id = $product->get_id();
+    $product_id = $price_product->get_id();
     $b2b_price = hdm_get_b2b_price($product_id, 1);
 
-    if ($b2b_price === false) {
+    if (!is_numeric($b2b_price)) {
         return;
     }
 
-    $retail_price = $product->get_regular_price();
+    $retail_price = $price_product->get_regular_price();
 
     $tier1_qty = (int) get_post_meta($product_id, '_hdm_b2b_tier1_qty', true);
     $tier2_qty = (int) get_post_meta($product_id, '_hdm_b2b_tier2_qty', true);
@@ -52,7 +56,7 @@ function hdm_show_b2b_price_box() {
     echo '<div class="hdm-b2b-price">' . wc_price($b2b_price) . '</div>';
     echo '</div>';
 
-    if ($retail_price) {
+    if (is_numeric($retail_price)) {
         echo '<div class="hdm-b2b-retail">Recommended Retail Price: ' . wc_price($retail_price) . '</div>';
     }
 
@@ -74,26 +78,32 @@ function hdm_show_b2b_price_box() {
     echo '<tbody>';
 
     if ($tier1_qty) {
+        $tier1_price = hdm_get_b2b_price($product_id, $tier1_qty);
+
         echo '<tr>';
         echo '<td>' . esc_html($tier1_qty) . '+</td>';
         echo '<td>-' . esc_html($tier1_discount) . '%</td>';
-        echo '<td>' . wc_price(hdm_get_b2b_price($product_id, $tier1_qty)) . '</td>';
+        echo '<td>' . (is_numeric($tier1_price) ? wc_price($tier1_price) : 'Price unavailable') . '</td>';
         echo '</tr>';
     }
 
     if ($tier2_qty) {
+        $tier2_price = hdm_get_b2b_price($product_id, $tier2_qty);
+
         echo '<tr>';
         echo '<td>' . esc_html($tier2_qty) . '+</td>';
         echo '<td>-' . esc_html($tier2_discount) . '%</td>';
-        echo '<td>' . wc_price(hdm_get_b2b_price($product_id, $tier2_qty)) . '</td>';
+        echo '<td>' . (is_numeric($tier2_price) ? wc_price($tier2_price) : 'Price unavailable') . '</td>';
         echo '</tr>';
     }
 
-    $b2b_price = hdm_get_b2b_price($product_id, 1);
+    if (current_user_can('manage_woocommerce')) {
+        $b2b_price = hdm_get_b2b_price($product_id, 1);
 
-echo '<strong>Pricing Engine Result:</strong> '
-    . ($b2b_price !== false ? wc_price($b2b_price) : 'NO B2B PRICE')
-    . '<br>';
+        echo '<strong>Pricing Engine Result:</strong> '
+            . (is_numeric($b2b_price) ? wc_price($b2b_price) : 'No valid B2B price is available for this product.')
+            . '<br>';
+    }
 
     echo '</tbody>';
     echo '</table>';
@@ -115,6 +125,10 @@ add_shortcode('hdm_b2b_price_box', function () {
  */
 add_shortcode('hdm_debug_user_role', function () {
 
+    if (!current_user_can('manage_woocommerce')) {
+        return '';
+    }
+
     $user = wp_get_current_user();
 
     ob_start();
@@ -133,21 +147,30 @@ add_shortcode('hdm_debug_user_role', function () {
 
     global $product;
 
-    if ($product) {
-        $product_id = $product->get_id();
+    $debug_product = $product instanceof WC_Product
+        ? $product
+        : wc_get_product(get_the_ID());
+
+    if ($debug_product instanceof WC_Product && $debug_product->get_id() > 0) {
+        $product_id = $debug_product->get_id();
         $tier_price = hdm_get_tier_price($product_id, $tier);
 
         echo '<strong>Product ID:</strong> ' . esc_html($product_id) . '<br>';
         echo '<strong>Tier price found:</strong> ' . ($tier_price !== false ? 'YES' : 'NO') . '<br>';
 
-        if ($tier_price !== false) {
+        if (is_numeric($tier_price)) {
             echo '<strong>Tier price:</strong> ' . wc_price($tier_price) . '<br>';
         }
+
+        $b2b_price = hdm_get_b2b_price($product_id, 1);
+
+        echo '<strong>Pricing Engine Result:</strong> '
+            . (is_numeric($b2b_price) ? wc_price($b2b_price) : 'No valid B2B price is available for this product.')
+            . '<br>';
+    } else {
+        echo '<strong>Product:</strong> No valid WooCommerce product is available in this context.<br>';
+        echo '<strong>Pricing Engine Result:</strong> A price cannot be calculated without a valid product.<br>';
     }
-
-    $b2b_price = hdm_get_b2b_price($product_id, 1);
-
-echo '<strong>Pricing Engine Result:</strong> ' . wc_price($b2b_price) . '<br>';
 
     echo '</div>';
 
@@ -189,9 +212,9 @@ function hdm_show_debug_shortcode_on_product_page() {
         return;
     }
 
-    if (!current_user_can('manage_options') && !hdm_is_b2b_customer()) {
-    return;
-}
+    if (!current_user_can('manage_woocommerce')) {
+        return;
+    }
 
     echo do_shortcode('[hdm_debug_user_role]');
 }
