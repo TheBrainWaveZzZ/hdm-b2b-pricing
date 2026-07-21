@@ -151,24 +151,29 @@ add_shortcode('hdm_debug_user_role', function () {
         ? $product
         : wc_get_product(get_the_ID());
 
-    if ($debug_product instanceof WC_Product && $debug_product->get_id() > 0) {
+    if (
+        $debug_product instanceof WC_Product
+        && $debug_product->is_type('simple')
+        && $debug_product->get_id() > 0
+    ) {
         $product_id = $debug_product->get_id();
-        $tier_price = hdm_get_tier_price($product_id, $tier);
 
         echo '<strong>Product ID:</strong> ' . esc_html($product_id) . '<br>';
-        echo '<strong>Tier price found:</strong> ' . ($tier_price !== false ? 'YES' : 'NO') . '<br>';
 
-        if (is_numeric($tier_price)) {
-            echo '<strong>Tier price:</strong> ' . wc_price($tier_price) . '<br>';
+        foreach (['silver', 'gold', 'platinum', 'vip'] as $inspector_tier) {
+            $configured_tier_price = hdm_get_tier_price($product_id, $inspector_tier);
+            $inspector_price = hdm_get_b2b_price($product_id, 1, $inspector_tier);
+
+            echo '<strong>' . esc_html(ucfirst($inspector_tier)) . '</strong><br>';
+            echo '<strong>Configured tier price:</strong> '
+                . (is_numeric($configured_tier_price) ? wc_price($configured_tier_price) : 'Not configured')
+                . '<br>';
+            echo '<strong>Effective engine result:</strong> '
+                . (is_numeric($inspector_price) ? wc_price($inspector_price) : 'No valid B2B price is available.')
+                . '<br>';
         }
-
-        $b2b_price = hdm_get_b2b_price($product_id, 1);
-
-        echo '<strong>Pricing Engine Result:</strong> '
-            . (is_numeric($b2b_price) ? wc_price($b2b_price) : 'No valid B2B price is available for this product.')
-            . '<br>';
     } else {
-        echo '<strong>Product:</strong> No valid WooCommerce product is available in this context.<br>';
+        echo '<strong>Product:</strong> No valid simple WooCommerce product is available in this context.<br>';
         echo '<strong>Pricing Engine Result:</strong> A price cannot be calculated without a valid product.<br>';
     }
 

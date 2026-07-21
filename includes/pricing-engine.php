@@ -17,7 +17,11 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-function hdm_get_b2b_price($product_id, $qty = 1) {
+function hdm_get_b2b_price($product_id, $qty = 1, $explicit_tier = null) {
+
+    if ($explicit_tier !== null && !hdm_is_valid_reseller_tier($explicit_tier)) {
+        return false;
+    }
 
     $product = wc_get_product($product_id);
 
@@ -34,7 +38,9 @@ function hdm_get_b2b_price($product_id, $qty = 1) {
      */
     if ($pricing_mode === 'tiered') {
 
-        $tier = hdm_get_reseller_tier();
+        $tier = $explicit_tier === null
+            ? hdm_get_reseller_tier()
+            : $explicit_tier;
 
         if ($tier) {
 

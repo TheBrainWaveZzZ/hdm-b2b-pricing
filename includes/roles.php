@@ -23,6 +23,17 @@ function hdm_is_b2b_customer() {
     );
 }
 
+function hdm_is_valid_reseller_tier($tier) {
+    $allowed_tiers = [
+        'silver',
+        'gold',
+        'platinum',
+        'vip',
+    ];
+
+    return is_string($tier) && in_array($tier, $allowed_tiers, true);
+}
+
 function hdm_get_reseller_tier($user_id = null) {
 
     if (!$user_id) {
@@ -35,14 +46,7 @@ function hdm_get_reseller_tier($user_id = null) {
 
     $tier = get_user_meta($user_id, 'hdm_reseller_tier', true);
 
-    $allowed_tiers = [
-        'silver',
-        'gold',
-        'platinum',
-        'vip',
-    ];
-
-    if (!in_array($tier, $allowed_tiers, true)) {
+    if (!hdm_is_valid_reseller_tier($tier)) {
         return '';
     }
 
