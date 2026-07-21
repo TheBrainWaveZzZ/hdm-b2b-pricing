@@ -158,17 +158,38 @@ add_shortcode('hdm_debug_user_role', function () {
         echo '<th scope="col">Tier</th>';
         echo '<th scope="col">Configured tier price</th>';
         echo '<th scope="col">Effective engine result</th>';
+        echo '<th scope="col">Source</th>';
         echo '</tr></thead>';
         echo '<tbody>';
 
+        $source_labels = [
+            'tier_price'             => 'Configured tier price',
+            'regular_price_fallback' => 'Regular-price fallback',
+            'legacy_b2b_price'       => 'Legacy B2B price',
+            'unavailable'            => 'Unavailable',
+            'invalid_tier'           => 'Invalid tier',
+        ];
+
+        $quantity_adjustment_labels = [
+            'tier_1' => 'Quantity tier 1',
+            'tier_2' => 'Quantity tier 2',
+        ];
+
         foreach (['silver', 'gold', 'platinum', 'vip'] as $inspector_tier) {
             $configured_tier_price = hdm_get_tier_price($product_id, $inspector_tier);
-            $inspector_price = hdm_get_b2b_price($product_id, 1, $inspector_tier);
+            $price_details = hdm_get_b2b_price_details($product_id, 1, $inspector_tier);
+            $inspector_price = $price_details['price'];
+            $source_label = $source_labels[$price_details['source']] ?? 'Unavailable';
+
+            if (isset($quantity_adjustment_labels[$price_details['quantity_adjustment']])) {
+                $source_label .= ' — ' . $quantity_adjustment_labels[$price_details['quantity_adjustment']];
+            }
 
             echo '<tr>';
             echo '<th scope="row">' . esc_html(ucfirst($inspector_tier)) . '</th>';
             echo '<td>' . (is_numeric($configured_tier_price) ? wc_price($configured_tier_price) : 'Not configured') . '</td>';
             echo '<td>' . (is_numeric($inspector_price) ? wc_price($inspector_price) : 'No valid B2B price is available.') . '</td>';
+            echo '<td>' . esc_html($source_label) . '</td>';
             echo '</tr>';
         }
 
