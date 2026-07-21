@@ -4,7 +4,7 @@
  *
  * Handles:
  * - B2B price box shortcode
- * - debug shortcode for testing current user role/payment terms
+ * - pricing inspector shortcode for administrators
  *
  * Purpose:
  * Gives Elementor/Block templates a reliable way to show plugin output.
@@ -133,23 +133,16 @@ add_shortcode('hdm_debug_user_role', function () {
 
     ob_start();
 
-    echo '<div style="padding:10px;border:2px solid red;margin:10px 0;">';
-    echo '<strong>HDM DEBUG</strong><br>';
-    echo '<strong>Logged in:</strong> ' . (is_user_logged_in() ? 'YES' : 'NO') . '<br>';
-    echo '<strong>User ID:</strong> ' . esc_html($user->ID) . '<br>';
-    echo '<strong>Roles:</strong> ' . esc_html(implode(', ', (array) $user->roles)) . '<br>';
-    echo '<strong>Pricing mode:</strong> ' . esc_html(hdm_b2b_get_pricing_mode()) . '<br>';
-
     $tier = hdm_get_reseller_tier($user->ID);
-
-    echo '<strong>Reseller tier:</strong> ' . esc_html($tier ?: 'Not set') . '<br>';
-    echo '<strong>Payment terms:</strong> ' . esc_html(get_user_meta($user->ID, 'hdm_payment_terms', true)) . '<br>';
 
     global $product;
 
     $debug_product = $product instanceof WC_Product
         ? $product
         : wc_get_product(get_the_ID());
+
+    echo '<section class="hdm-pricing-inspector">';
+    echo '<h3>HDM Pricing Inspector</h3>';
 
     if (
         $debug_product instanceof WC_Product
@@ -158,26 +151,46 @@ add_shortcode('hdm_debug_user_role', function () {
     ) {
         $product_id = $debug_product->get_id();
 
-        echo '<strong>Product ID:</strong> ' . esc_html($product_id) . '<br>';
+        echo '<p><strong>Product ID:</strong> ' . esc_html($product_id) . '<br>';
+        echo '<strong>Pricing mode:</strong> ' . esc_html(hdm_b2b_get_pricing_mode()) . '</p>';
+        echo '<table>';
+        echo '<thead><tr>';
+        echo '<th scope="col">Tier</th>';
+        echo '<th scope="col">Configured tier price</th>';
+        echo '<th scope="col">Effective engine result</th>';
+        echo '</tr></thead>';
+        echo '<tbody>';
 
         foreach (['silver', 'gold', 'platinum', 'vip'] as $inspector_tier) {
             $configured_tier_price = hdm_get_tier_price($product_id, $inspector_tier);
             $inspector_price = hdm_get_b2b_price($product_id, 1, $inspector_tier);
 
-            echo '<strong>' . esc_html(ucfirst($inspector_tier)) . '</strong><br>';
-            echo '<strong>Configured tier price:</strong> '
-                . (is_numeric($configured_tier_price) ? wc_price($configured_tier_price) : 'Not configured')
-                . '<br>';
-            echo '<strong>Effective engine result:</strong> '
-                . (is_numeric($inspector_price) ? wc_price($inspector_price) : 'No valid B2B price is available.')
-                . '<br>';
+            echo '<tr>';
+            echo '<th scope="row">' . esc_html(ucfirst($inspector_tier)) . '</th>';
+            echo '<td>' . (is_numeric($configured_tier_price) ? wc_price($configured_tier_price) : 'Not configured') . '</td>';
+            echo '<td>' . (is_numeric($inspector_price) ? wc_price($inspector_price) : 'No valid B2B price is available.') . '</td>';
+            echo '</tr>';
         }
+
+        echo '</tbody>';
+        echo '</table>';
     } else {
-        echo '<strong>Product:</strong> No valid simple WooCommerce product is available in this context.<br>';
-        echo '<strong>Pricing Engine Result:</strong> A price cannot be calculated without a valid product.<br>';
+        echo '<p><strong>Product ID:</strong> Unavailable<br>';
+        echo '<strong>Pricing mode:</strong> ' . esc_html(hdm_b2b_get_pricing_mode()) . '</p>';
+        echo '<p>No valid simple WooCommerce product is available in this context. A price cannot be calculated without a valid product.</p>';
     }
 
-    echo '</div>';
+    echo '<details>';
+    echo '<summary>Technical diagnostics</summary>';
+    echo '<dl>';
+    echo '<dt>Logged in</dt><dd>' . (is_user_logged_in() ? 'Yes' : 'No') . '</dd>';
+    echo '<dt>User ID</dt><dd>' . esc_html($user->ID) . '</dd>';
+    echo '<dt>Roles</dt><dd>' . esc_html(implode(', ', (array) $user->roles)) . '</dd>';
+    echo '<dt>Current reseller tier</dt><dd>' . esc_html($tier ?: 'Not set') . '</dd>';
+    echo '<dt>Payment terms</dt><dd>' . esc_html(get_user_meta($user->ID, 'hdm_payment_terms', true)) . '</dd>';
+    echo '</dl>';
+    echo '</details>';
+    echo '</section>';
 
     return ob_get_clean();
 });
@@ -203,7 +216,7 @@ function hdm_auto_show_b2b_price_box() {
 }
 
 /**
- * Show debug box on single product page for admins only.
+ * Show pricing inspector on single product page for administrators only.
  */
 add_action(
     'woocommerce_after_single_product_summary',

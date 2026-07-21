@@ -77,8 +77,8 @@ function hdm_b2b_get_settings() {
     ],
 ],
         [
-    'title'   => 'Debug mode',
-    'desc'    => 'Show B2B debug information to administrators only.',
+    'title'   => 'Enable Pricing Inspector',
+    'desc'    => 'Display pricing and diagnostic information on product pages for users with WooCommerce management permissions.',
     'id'      => 'hdm_b2b_debug_mode',
     'type'    => 'checkbox',
     'default' => 'no',
