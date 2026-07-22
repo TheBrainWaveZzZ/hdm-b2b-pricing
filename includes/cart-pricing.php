@@ -22,7 +22,7 @@ function hdm_apply_b2b_cart_prices($cart) {
         return;
     }
 
-    if (!hdm_is_b2b_customer()) {
+    if (!hdm_current_user_can_receive_b2b_pricing()) {
         return;
     }
 

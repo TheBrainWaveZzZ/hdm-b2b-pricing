@@ -23,6 +23,51 @@ function hdm_is_b2b_customer() {
     );
 }
 
+/**
+ * Determine whether the current user may receive customer B2B pricing.
+ *
+ * Management capabilities deliberately do not grant storefront eligibility.
+ */
+function hdm_current_user_can_receive_b2b_pricing() {
+    return hdm_is_b2b_customer();
+}
+
+/**
+ * Resolve the price presentation for the current storefront visitor.
+ *
+ * @return string One of: b2b, retail, hidden, login_message.
+ */
+function hdm_get_storefront_price_presentation() {
+
+    if (hdm_current_user_can_receive_b2b_pricing()) {
+        return 'b2b';
+    }
+
+    if (is_user_logged_in()) {
+        return 'retail';
+    }
+
+    $guest_mode = hdm_b2b_get_guest_price_display_mode();
+
+    if ($guest_mode === 'retail_only') {
+        return 'retail';
+    }
+
+    if ($guest_mode === 'login_message') {
+        return 'login_message';
+    }
+
+    return 'hidden';
+}
+
+/**
+ * Determine whether the current user may view the Pricing Inspector.
+ */
+function hdm_current_user_can_inspect_pricing() {
+    return hdm_b2b_debug_mode_enabled()
+        && current_user_can('manage_woocommerce');
+}
+
 function hdm_is_valid_reseller_tier($tier) {
     $allowed_tiers = [
         'silver',

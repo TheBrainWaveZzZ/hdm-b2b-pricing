@@ -21,7 +21,7 @@ if (!defined('ABSPATH')) {
  */
 function hdm_show_b2b_price_box() {
 
-    if (!hdm_is_b2b_customer()) {
+    if (!hdm_current_user_can_receive_b2b_pricing()) {
         return;
     }
 
@@ -35,80 +35,7 @@ function hdm_show_b2b_price_box() {
         return;
     }
 
-    $product_id = $price_product->get_id();
-    $b2b_price = hdm_get_b2b_price($product_id, 1);
-
-    if (!is_numeric($b2b_price)) {
-        return;
-    }
-
-    $retail_price = $price_product->get_regular_price();
-
-    $tier1_qty = (int) get_post_meta($product_id, '_hdm_b2b_tier1_qty', true);
-    $tier2_qty = (int) get_post_meta($product_id, '_hdm_b2b_tier2_qty', true);
-    $tier1_discount = (float) get_post_meta($product_id, '_hdm_b2b_tier1_discount', true);
-    $tier2_discount = (float) get_post_meta($product_id, '_hdm_b2b_tier2_discount', true);
-
-    echo '<div class="hdm-b2b-box">';
-
-    echo '<div class="hdm-b2b-main-price">';
-    echo '<div class="hdm-b2b-label">Your price</div>';
-    echo '<div class="hdm-b2b-price">' . wc_price($b2b_price) . '</div>';
-    echo '</div>';
-
-    if (is_numeric($retail_price)) {
-        echo '<div class="hdm-b2b-retail">Recommended Retail Price: ' . wc_price($retail_price) . '</div>';
-    }
-
-   if ($tier1_qty || $tier2_qty) {
-
-    echo '<div class="hdm-b2b-tier-table">';
-    echo '<div class="hdm-b2b-tier-title">Volume pricing</div>';
-
-    echo '<table>';
-
-    echo '<thead>';
-    echo '<tr>';
-    echo '<th>Qty</th>';
-    echo '<th>Discount</th>';
-    echo '<th>Net price</th>';
-    echo '</tr>';
-    echo '</thead>';
-
-    echo '<tbody>';
-
-    if ($tier1_qty) {
-        $tier1_price = hdm_get_b2b_price($product_id, $tier1_qty);
-
-        echo '<tr>';
-        echo '<td>' . esc_html($tier1_qty) . '+</td>';
-        echo '<td>-' . esc_html($tier1_discount) . '%</td>';
-        echo '<td>' . (is_numeric($tier1_price) ? wc_price($tier1_price) : 'Price unavailable') . '</td>';
-        echo '</tr>';
-    }
-
-    if ($tier2_qty) {
-        $tier2_price = hdm_get_b2b_price($product_id, $tier2_qty);
-
-        echo '<tr>';
-        echo '<td>' . esc_html($tier2_qty) . '+</td>';
-        echo '<td>-' . esc_html($tier2_discount) . '%</td>';
-        echo '<td>' . (is_numeric($tier2_price) ? wc_price($tier2_price) : 'Price unavailable') . '</td>';
-        echo '</tr>';
-    }
-
-    if (current_user_can('manage_woocommerce')) {
-        $b2b_price = hdm_get_b2b_price($product_id, 1);
-
-        echo '<strong>Pricing Engine Result:</strong> '
-            . (is_numeric($b2b_price) ? wc_price($b2b_price) : 'No valid B2B price is available for this product.')
-            . '<br>';
-    }
-
-    echo '</tbody>';
-    echo '</table>';
-    echo '</div>';
-}
+    hdmb2b_render_b2b_price_box($price_product);
 }
 
 /**
@@ -217,26 +144,6 @@ add_shortcode('hdm_debug_user_role', function () {
 });
 
 /**
- * Auto show B2B price box on normal WooCommerce product pages.
- * Useful for testing without Elementor.
- */
-
-add_action(
-    'woocommerce_after_single_product_summary',
-    'hdm_auto_show_b2b_price_box',
-    5
-);
-
-function hdm_auto_show_b2b_price_box() {
-
-    if (!hdm_is_b2b_customer()) {
-        return;
-    }
-
-    echo do_shortcode('[hdm_b2b_price_box]');
-}
-
-/**
  * Show pricing inspector on single product page for administrators only.
  */
 add_action(
@@ -247,11 +154,7 @@ add_action(
 
 function hdm_show_debug_shortcode_on_product_page() {
 
-    if (!hdm_b2b_debug_mode_enabled()) {
-        return;
-    }
-
-    if (!current_user_can('manage_woocommerce')) {
+    if (!hdm_current_user_can_inspect_pricing()) {
         return;
     }
 

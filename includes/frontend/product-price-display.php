@@ -11,16 +11,6 @@ if (!defined('ABSPATH')) {
 
 /**
  * ------------------------------------------------------------------------
- * Visitor checks
- * ------------------------------------------------------------------------
- */
-
-function hdmb2b_is_restricted_visitor() {
-    return !is_user_logged_in();
-}
-
-/**
- * ------------------------------------------------------------------------
  * WooCommerce hooks
  * ------------------------------------------------------------------------
  */
@@ -32,11 +22,17 @@ add_filter('woocommerce_get_price_html', 'hdmb2b_hide_default_price_html', 9999,
 
 function hdmb2b_hide_default_price_html($price, $product)
 {
-    if (is_admin()) {
+    if (is_admin() && !wp_doing_ajax()) {
         return $price;
     }
 
-    return '';
+    $presentation = hdm_get_storefront_price_presentation();
+
+    if (in_array($presentation, ['b2b', 'hidden', 'login_message'], true)) {
+        return '';
+    }
+
+    return $price;
 }
 
 /**
@@ -46,7 +42,7 @@ add_filter('woocommerce_is_purchasable', 'hdmb2b_disable_purchase_for_restricted
 
 function hdmb2b_disable_purchase_for_restricted_visitors($purchasable, $product)
 {
-    if (hdmb2b_is_restricted_visitor()) {
+    if (!is_user_logged_in()) {
         return false;
     }
 
@@ -70,12 +66,16 @@ function hdmb2b_show_product_price_box()
         return;
     }
 
-    if (hdmb2b_is_restricted_visitor()) {
+    $presentation = hdm_get_storefront_price_presentation();
+
+    if ($presentation === 'login_message') {
         hdmb2b_render_guest_price_box();
         return;
     }
 
-    hdmb2b_render_b2b_price_box($product);
+    if ($presentation === 'b2b') {
+        hdmb2b_render_b2b_price_box($product);
+    }
 }
 
 /**
@@ -123,14 +123,21 @@ function hdmb2b_render_guest_price_box()
 
 function hdmb2b_render_b2b_price_box($product)
 {
+    static $rendered_product_ids = [];
+
     $product_id    = $product->get_id();
     $regular_price = (float) $product->get_regular_price();
     $b2b_price     = hdm_get_b2b_price($product_id, 1);
     $tier          = hdm_get_reseller_tier();
 
-    if (!$b2b_price) {
+    if (
+        !is_numeric($b2b_price)
+        || isset($rendered_product_ids[$product_id])
+    ) {
         return;
     }
+
+    $rendered_product_ids[$product_id] = true;
 
     ?>
 
