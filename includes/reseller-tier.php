@@ -14,7 +14,12 @@ add_action('edit_user_profile', 'hdm_reseller_tier_field');
 
 function hdm_reseller_tier_field($user) {
 
-    if (!in_array('b2b_customer', (array) $user->roles, true)) {
+    if (
+        !current_user_can('manage_woocommerce')
+        || !($user instanceof WP_User)
+        || absint($user->ID) < 1
+        || !in_array('b2b_customer', (array) $user->roles, true)
+    ) {
         return;
     }
 
@@ -51,33 +56,37 @@ add_action('edit_user_profile_update', 'hdm_save_reseller_tier');
 
 function hdm_save_reseller_tier($user_id) {
 
-    if (!current_user_can('edit_user', $user_id)) {
+    if (!current_user_can('manage_woocommerce')) {
+        return;
+    }
+
+    $user_id = absint($user_id);
+
+    if ($user_id < 1) {
         return;
     }
 
     $user = get_userdata($user_id);
 
-    if (!$user || !in_array('b2b_customer', (array) $user->roles, true)) {
-        delete_user_meta($user_id, 'hdm_reseller_tier');
+    if (!$user || !current_user_can('edit_user', $user_id)) {
         return;
     }
 
-    if (isset($_POST['hdm_reseller_tier'])) {
-
-        $tier = sanitize_text_field(wp_unslash($_POST['hdm_reseller_tier']));
-
-        $allowed_tiers = [
-            '',
-            'silver',
-            'gold',
-            'platinum',
-            'vip',
-        ];
-
-        if (in_array($tier, $allowed_tiers, true)) {
-            update_user_meta($user_id, 'hdm_reseller_tier', $tier);
-        }
+    if (!in_array('b2b_customer', (array) $user->roles, true)) {
+        return;
     }
+
+    if (!isset($_POST['hdm_reseller_tier']) || !is_string($_POST['hdm_reseller_tier'])) {
+        return;
+    }
+
+    $tier = sanitize_text_field(wp_unslash($_POST['hdm_reseller_tier']));
+
+    if (!hdm_is_valid_reseller_tier($tier)) {
+        return;
+    }
+
+    update_user_meta($user_id, 'hdm_reseller_tier', $tier);
 }
 
 /**
@@ -86,6 +95,10 @@ function hdm_save_reseller_tier($user_id) {
 add_filter('manage_users_columns', 'hdm_add_reseller_tier_user_column');
 
 function hdm_add_reseller_tier_user_column($columns) {
+
+    if (!current_user_can('manage_woocommerce')) {
+        return $columns;
+    }
 
     $new_columns = [];
 
@@ -106,6 +119,10 @@ add_filter('manage_users_custom_column', 'hdm_show_reseller_tier_user_column', 1
 function hdm_show_reseller_tier_user_column($value, $column_name, $user_id) {
 
     if ($column_name !== 'hdm_reseller_tier') {
+        return $value;
+    }
+
+    if (!current_user_can('manage_woocommerce')) {
         return $value;
     }
 

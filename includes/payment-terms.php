@@ -16,6 +16,19 @@ if (!defined('ABSPATH')) {
 }
 
 /**
+ * Get the supported payment terms.
+ *
+ * @return array<string, string> Payment term labels keyed by stored value.
+ */
+function hdm_get_payment_terms_options() {
+    return [
+        'prepaid'   => 'Prepayment',
+        'invoice14' => 'Net 14 days',
+        'invoice30' => 'Net 30 days',
+    ];
+}
+
+/**
  * Get current user's payment terms label
  */
 function hdm_get_payment_terms_label($user_id = null) {
@@ -26,11 +39,7 @@ function hdm_get_payment_terms_label($user_id = null) {
 
     $payment_terms = get_user_meta($user_id, 'hdm_payment_terms', true);
 
-    $labels = [
-        'prepaid'   => 'Prepayment',
-        'invoice14' => 'Net 14 days',
-        'invoice30' => 'Net 30 days',
-    ];
+    $labels = hdm_get_payment_terms_options();
 
     return $labels[$payment_terms] ?? '';
 }
@@ -42,6 +51,14 @@ add_action('show_user_profile', 'hdm_payment_terms_field');
 add_action('edit_user_profile', 'hdm_payment_terms_field');
 
 function hdm_payment_terms_field($user) {
+
+    if (
+        !current_user_can('manage_woocommerce')
+        || !($user instanceof WP_User)
+        || absint($user->ID) < 1
+    ) {
+        return;
+    }
 
     $payment_terms = get_user_meta($user->ID, 'hdm_payment_terms', true);
 
@@ -59,15 +76,11 @@ function hdm_payment_terms_field($user) {
             </th>
             <td>
                 <select name="hdm_payment_terms" id="hdm_payment_terms">
-                    <option value="prepaid" <?php selected($payment_terms, 'prepaid'); ?>>
-                        Prepayment
-                    </option>
-                    <option value="invoice14" <?php selected($payment_terms, 'invoice14'); ?>>
-                        Net 14 days
-                    </option>
-                    <option value="invoice30" <?php selected($payment_terms, 'invoice30'); ?>>
-                        Net 30 days
-                    </option>
+                    <?php foreach (hdm_get_payment_terms_options() as $value => $label) : ?>
+                        <option value="<?php echo esc_attr($value); ?>" <?php selected($payment_terms, $value); ?>>
+                            <?php echo esc_html($label); ?>
+                        </option>
+                    <?php endforeach; ?>
                 </select>
             </td>
         </tr>
@@ -84,17 +97,33 @@ add_action('edit_user_profile_update', 'hdm_save_payment_terms');
 
 function hdm_save_payment_terms($user_id) {
 
-    if (!current_user_can('edit_user', $user_id)) {
+    if (!current_user_can('manage_woocommerce')) {
         return;
     }
 
-    if (isset($_POST['hdm_payment_terms'])) {
-        update_user_meta(
-            $user_id,
-            'hdm_payment_terms',
-            sanitize_text_field(wp_unslash($_POST['hdm_payment_terms']))
-        );
+    $user_id = absint($user_id);
+
+    if ($user_id < 1) {
+        return;
     }
+
+    $user = get_userdata($user_id);
+
+    if (!$user || !current_user_can('edit_user', $user_id)) {
+        return;
+    }
+
+    if (!isset($_POST['hdm_payment_terms']) || !is_string($_POST['hdm_payment_terms'])) {
+        return;
+    }
+
+    $payment_terms = sanitize_text_field(wp_unslash($_POST['hdm_payment_terms']));
+
+    if (!array_key_exists($payment_terms, hdm_get_payment_terms_options())) {
+        return;
+    }
+
+    update_user_meta($user_id, 'hdm_payment_terms', $payment_terms);
 }
 
 /**
