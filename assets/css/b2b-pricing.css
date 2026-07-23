@@ -133,6 +133,20 @@
     font-size: 18px;
 }
 
+.hdmb2b-volume-pricing {
+    margin-top: 12px;
+}
+
+.hdmb2b-volume-pricing-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #333;
+}
+
+.hdmb2b-volume-price-row .hdmb2b-price-value {
+    font-size: 16px;
+}
+
 .hdmb2b-price-footer,
 .hdmb2b-price-note {
     margin-top: 12px;
