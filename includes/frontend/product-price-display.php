@@ -28,7 +28,22 @@ function hdmb2b_hide_default_price_html($price, $product)
 
     $presentation = hdm_get_storefront_price_presentation();
 
-    if (in_array($presentation, ['b2b', 'hidden', 'login_message'], true)) {
+    if ($presentation === 'b2b') {
+        if (
+            $product instanceof WC_Product
+            && $product->is_type('simple')
+            && hdm_get_b2b_price($product->get_id(), 1) === false
+            && !is_product()
+        ) {
+            return '<span class="hdmb2b-price-unavailable">'
+                . esc_html__('Price unavailable. Please contact us.', 'hdm-b2b-pricing')
+                . '</span>';
+        }
+
+        return '';
+    }
+
+    if (in_array($presentation, ['hidden', 'login_message'], true)) {
         return '';
     }
 
@@ -43,6 +58,15 @@ add_filter('woocommerce_is_purchasable', 'hdmb2b_disable_purchase_for_restricted
 function hdmb2b_disable_purchase_for_restricted_visitors($purchasable, $product)
 {
     if (!is_user_logged_in()) {
+        return false;
+    }
+
+    if (
+        hdm_current_user_can_receive_b2b_pricing()
+        && $product instanceof WC_Product
+        && $product->is_type('simple')
+        && hdm_get_b2b_price($product->get_id(), 1) === false
+    ) {
         return false;
     }
 
@@ -232,8 +256,18 @@ function hdmb2b_render_b2b_price_box($product)
         !is_numeric($b2b_price)
         || !is_finite((float) $b2b_price)
         || (float) $b2b_price <= 0
-        || isset($rendered_product_ids[$product_id])
     ) {
+        if (!isset($rendered_product_ids[$product_id]) && $product->is_type('simple')) {
+            $rendered_product_ids[$product_id] = true;
+            echo '<div class="hdmb2b-price-box hdmb2b-price-unavailable">';
+            echo '<strong>' . esc_html__('Price unavailable. Please contact us.', 'hdm-b2b-pricing') . '</strong>';
+            echo '</div>';
+        }
+
+        return;
+    }
+
+    if (isset($rendered_product_ids[$product_id])) {
         return;
     }
 
