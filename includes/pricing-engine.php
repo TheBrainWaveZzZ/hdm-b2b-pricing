@@ -95,6 +95,16 @@ function hdm_resolve_b2b_price($product_id, $qty = 1, $explicit_tier = null) {
             $details['fallback_used'] = true;
         }
 
+        if (!$net_price) {
+            $details['source'] = 'unavailable';
+
+            return $details;
+        }
+
+        $details['price'] = $net_price;
+
+        return $details;
+
     /**
      * Legacy mode
      * Uses old B2B net price.
@@ -114,12 +124,6 @@ function hdm_resolve_b2b_price($product_id, $qty = 1, $explicit_tier = null) {
 
             return $details;
         }
-    }
-
-    if (!$net_price) {
-        $details['source'] = 'unavailable';
-
-        return $details;
     }
 
     /**

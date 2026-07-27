@@ -35,84 +35,91 @@ add_action(
 
 function hdm_add_b2b_pricing_fields() {
 
+    $pricing_mode = hdm_b2b_get_pricing_mode();
+
     echo '<div id="hdm_b2b_pricing_product_data" class="panel woocommerce_options_panel hidden">';
     echo '<div class="options_group">';
+    echo '<p class="form-field"><strong>' . esc_html(
+        $pricing_mode === 'tiered'
+            ? 'Active pricing mode: Tiered pricing'
+            : 'Active pricing mode: Legacy pricing'
+    ) . '</strong></p>';
 
-    woocommerce_wp_text_input([
-    'id' => '_hdm_b2b_price_silver',
-    'label' => 'B2B Silver Price (€)',
-    'type' => 'number',
-    'custom_attributes' => [
-        'step' => '0.01',
-        'min'  => '0'
-    ]
-]);
+    if ($pricing_mode === 'tiered') {
+        woocommerce_wp_text_input([
+            'id' => '_hdm_b2b_price_silver',
+            'label' => 'B2B Silver Price (€)',
+            'type' => 'number',
+            'custom_attributes' => [
+                'step' => '0.01',
+                'min'  => '0'
+            ]
+        ]);
 
-woocommerce_wp_text_input([
-    'id' => '_hdm_b2b_price_gold',
-    'label' => 'B2B Gold Price (€)',
-    'type' => 'number',
-    'custom_attributes' => [
-        'step' => '0.01',
-        'min'  => '0'
-    ]
-]);
+        woocommerce_wp_text_input([
+            'id' => '_hdm_b2b_price_gold',
+            'label' => 'B2B Gold Price (€)',
+            'type' => 'number',
+            'custom_attributes' => [
+                'step' => '0.01',
+                'min'  => '0'
+            ]
+        ]);
 
-woocommerce_wp_text_input([
-    'id' => '_hdm_b2b_price_platinum',
-    'label' => 'B2B Platinum Price (€)',
-    'type' => 'number',
-    'custom_attributes' => [
-        'step' => '0.01',
-        'min'  => '0'
-    ]
-]);
+        woocommerce_wp_text_input([
+            'id' => '_hdm_b2b_price_platinum',
+            'label' => 'B2B Platinum Price (€)',
+            'type' => 'number',
+            'custom_attributes' => [
+                'step' => '0.01',
+                'min'  => '0'
+            ]
+        ]);
 
-woocommerce_wp_text_input([
-    'id' => '_hdm_b2b_price_vip',
-    'label' => 'B2B VIP Price (€)',
-    'type' => 'number',
-    'custom_attributes' => [
-        'step' => '0.01',
-        'min'  => '0'
-    ]
-]);
+        woocommerce_wp_text_input([
+            'id' => '_hdm_b2b_price_vip',
+            'label' => 'B2B VIP Price (€)',
+            'type' => 'number',
+            'custom_attributes' => [
+                'step' => '0.01',
+                'min'  => '0'
+            ]
+        ]);
+    } else {
+        woocommerce_wp_text_input([
+            'id' => '_hdm_b2b_net_price',
+            'label' => 'B2B Net Price (€)',
+            'type' => 'number',
+            'custom_attributes' => [
+                'step' => '0.01',
+                'min'  => '0'
+            ]
+        ]);
 
+        woocommerce_wp_text_input([
+            'id' => '_hdm_b2b_tier1_qty',
+            'label' => 'Tier 1 Quantity - Legacy NET PRICE',
+            'type' => 'number'
+        ]);
 
-    woocommerce_wp_text_input([
-        'id' => '_hdm_b2b_net_price',
-        'label' => 'B2B Net Price (€)',
-        'type' => 'number',
-        'custom_attributes' => [
-            'step' => '0.01',
-            'min'  => '0'
-        ]
-    ]);
+        woocommerce_wp_text_input([
+            'id' => '_hdm_b2b_tier1_discount',
+            'label' => 'Tier 1 Discount (%) - Legacy NET PRICE',
+            'type' => 'number'
+        ]);
 
-    woocommerce_wp_text_input([
-        'id' => '_hdm_b2b_tier1_qty',
-        'label' => 'Tier 1 Quantity - Legacy NET PRICE',
-        'type' => 'number'
-    ]);
+        woocommerce_wp_text_input([
+            'id' => '_hdm_b2b_tier2_qty',
+            'label' => 'Tier 2 Quantity - Legacy NET PRICE',
+            'type' => 'number'
+        ]);
 
-    woocommerce_wp_text_input([
-        'id' => '_hdm_b2b_tier1_discount',
-        'label' => 'Tier 1 Discount (%) - Legacy NET PRICE',
-        'type' => 'number'
-    ]);
-
-    woocommerce_wp_text_input([
-        'id' => '_hdm_b2b_tier2_qty',
-        'label' => 'Tier 2 Quantity - Legacy NET PRICE',
-        'type' => 'number'
-    ]);
-
-
-    woocommerce_wp_text_input([
-        'id' => '_hdm_b2b_tier2_discount',
-        'label' => 'Tier 2 Discount (%) - Legacy NET PRICE',
-        'type' => 'number'
-    ]);
+        woocommerce_wp_text_input([
+            'id' => '_hdm_b2b_tier2_discount',
+            'label' => 'Tier 2 Discount (%) - Legacy NET PRICE',
+            'type' => 'number'
+        ]);
+    }
 
     echo '</div>';
     echo '</div>';
@@ -125,19 +132,22 @@ add_action(
 
 function hdm_save_b2b_pricing_fields($product_id) {
 
-    $fields = [
-    '_hdm_b2b_net_price',
-
-    '_hdm_b2b_price_silver',
-    '_hdm_b2b_price_gold',
-    '_hdm_b2b_price_platinum',
-    '_hdm_b2b_price_vip',
-
-    '_hdm_b2b_tier1_qty',
-    '_hdm_b2b_tier1_discount',
-    '_hdm_b2b_tier2_qty',
-    '_hdm_b2b_tier2_discount'
-];
+    if (hdm_b2b_get_pricing_mode() === 'tiered') {
+        $fields = [
+            '_hdm_b2b_price_silver',
+            '_hdm_b2b_price_gold',
+            '_hdm_b2b_price_platinum',
+            '_hdm_b2b_price_vip',
+        ];
+    } else {
+        $fields = [
+            '_hdm_b2b_net_price',
+            '_hdm_b2b_tier1_qty',
+            '_hdm_b2b_tier1_discount',
+            '_hdm_b2b_tier2_qty',
+            '_hdm_b2b_tier2_discount',
+        ];
+    }
 
     foreach ($fields as $field) {
 

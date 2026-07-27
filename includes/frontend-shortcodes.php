@@ -77,17 +77,10 @@ add_shortcode('hdm_debug_user_role', function () {
         && $debug_product->get_id() > 0
     ) {
         $product_id = $debug_product->get_id();
+        $pricing_mode = hdm_b2b_get_pricing_mode();
 
         echo '<p><strong>Product ID:</strong> ' . esc_html($product_id) . '<br>';
-        echo '<strong>Pricing mode:</strong> ' . esc_html(hdm_b2b_get_pricing_mode()) . '</p>';
-        echo '<table>';
-        echo '<thead><tr>';
-        echo '<th scope="col">Tier</th>';
-        echo '<th scope="col">Configured tier price</th>';
-        echo '<th scope="col">Effective engine result</th>';
-        echo '<th scope="col">Source</th>';
-        echo '</tr></thead>';
-        echo '<tbody>';
+        echo '<strong>Pricing mode:</strong> ' . esc_html($pricing_mode) . '</p>';
 
         $source_labels = [
             'tier_price'             => 'Configured tier price',
@@ -97,31 +90,88 @@ add_shortcode('hdm_debug_user_role', function () {
             'invalid_tier'           => 'Invalid tier',
         ];
 
-        $quantity_adjustment_labels = [
-            'tier_1' => 'Quantity tier 1',
-            'tier_2' => 'Quantity tier 2',
-        ];
+        if ($pricing_mode === 'tiered') {
+            echo '<p>Tier prices are active. Legacy net-price and quantity-discount metadata is inactive.</p>';
+            echo '<table>';
+            echo '<thead><tr>';
+            echo '<th scope="col">Tier</th>';
+            echo '<th scope="col">Configured tier price</th>';
+            echo '<th scope="col">Effective engine result</th>';
+            echo '<th scope="col">Source</th>';
+            echo '</tr></thead>';
+            echo '<tbody>';
 
-        foreach (['silver', 'gold', 'platinum', 'vip'] as $inspector_tier) {
-            $configured_tier_price = hdm_get_tier_price($product_id, $inspector_tier);
-            $price_details = hdm_get_b2b_price_details($product_id, 1, $inspector_tier);
-            $inspector_price = $price_details['price'];
-            $source_label = $source_labels[$price_details['source']] ?? 'Unavailable';
+            foreach (['silver', 'gold', 'platinum', 'vip'] as $inspector_tier) {
+                $configured_tier_price = hdm_get_tier_price($product_id, $inspector_tier);
+                $price_details = hdm_get_b2b_price_details($product_id, 1, $inspector_tier);
+                $inspector_price = $price_details['price'];
+                $source_label = $source_labels[$price_details['source']] ?? 'Unavailable';
 
-            if (isset($quantity_adjustment_labels[$price_details['quantity_adjustment']])) {
-                $source_label .= ' — ' . $quantity_adjustment_labels[$price_details['quantity_adjustment']];
+                echo '<tr>';
+                echo '<th scope="row">' . esc_html(ucfirst($inspector_tier)) . '</th>';
+                echo '<td>' . (is_numeric($configured_tier_price) ? wc_price($configured_tier_price) : 'Not configured') . '</td>';
+                echo '<td>' . (is_numeric($inspector_price) ? wc_price($inspector_price) : 'No valid B2B price is available.') . '</td>';
+                echo '<td>' . esc_html($source_label) . '</td>';
+                echo '</tr>';
             }
 
-            echo '<tr>';
-            echo '<th scope="row">' . esc_html(ucfirst($inspector_tier)) . '</th>';
-            echo '<td>' . (is_numeric($configured_tier_price) ? wc_price($configured_tier_price) : 'Not configured') . '</td>';
-            echo '<td>' . (is_numeric($inspector_price) ? wc_price($inspector_price) : 'No valid B2B price is available.') . '</td>';
-            echo '<td>' . esc_html($source_label) . '</td>';
-            echo '</tr>';
+            echo '</tbody>';
+            echo '</table>';
+        } else {
+            $legacy_price = get_post_meta($product_id, '_hdm_b2b_net_price', true);
+            $legacy_quantities = [
+                1 => 'Base price',
+            ];
+
+            foreach ([
+                '_hdm_b2b_tier1_qty' => 'Quantity tier 1',
+                '_hdm_b2b_tier2_qty' => 'Quantity tier 2',
+            ] as $quantity_meta_key => $quantity_label) {
+                $quantity = (int) get_post_meta($product_id, $quantity_meta_key, true);
+
+                if ($quantity > 1) {
+                    $legacy_quantities[$quantity] = $quantity_label;
+                }
+            }
+
+            ksort($legacy_quantities, SORT_NUMERIC);
+
+            echo '<p>Legacy net price and quantity discounts are active. Reseller-tier prices are inactive.</p>';
+            echo '<p><strong>Configured legacy net price:</strong> '
+                . (is_numeric($legacy_price) && $legacy_price !== '' ? wc_price($legacy_price) : 'Not configured')
+                . '</p>';
+            echo '<table>';
+            echo '<thead><tr>';
+            echo '<th scope="col">Context</th>';
+            echo '<th scope="col">Quantity</th>';
+            echo '<th scope="col">Effective engine result</th>';
+            echo '<th scope="col">Source</th>';
+            echo '</tr></thead>';
+            echo '<tbody>';
+
+            foreach ($legacy_quantities as $quantity => $quantity_label) {
+                $price_details = hdm_get_b2b_price_details($product_id, $quantity);
+                $inspector_price = $price_details['price'];
+                $source_label = $source_labels[$price_details['source']] ?? 'Unavailable';
+
+                if ($price_details['quantity_adjustment'] === 'tier_1') {
+                    $source_label .= ' — Quantity tier 1';
+                } elseif ($price_details['quantity_adjustment'] === 'tier_2') {
+                    $source_label .= ' — Quantity tier 2';
+                }
+
+                echo '<tr>';
+                echo '<th scope="row">' . esc_html($quantity_label) . '</th>';
+                echo '<td>' . esc_html($quantity) . '</td>';
+                echo '<td>' . (is_numeric($inspector_price) ? wc_price($inspector_price) : 'No valid B2B price is available.') . '</td>';
+                echo '<td>' . esc_html($source_label) . '</td>';
+                echo '</tr>';
+            }
+
+            echo '</tbody>';
+            echo '</table>';
         }
 
-        echo '</tbody>';
-        echo '</table>';
     } else {
         echo '<p><strong>Product ID:</strong> Unavailable<br>';
         echo '<strong>Pricing mode:</strong> ' . esc_html(hdm_b2b_get_pricing_mode()) . '</p>';
