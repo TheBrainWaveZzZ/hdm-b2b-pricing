@@ -289,8 +289,7 @@ function hdm_resolve_b2b_price($product_id, $qty = 1, $explicit_tier = null) {
 
     /**
      * Tiered mode
-     * Uses reseller tier price.
-     * If no tier price exists, fallback to normal WooCommerce price.
+     * Requires a valid reseller tier and its exact configured tier price.
      */
     if ($pricing_mode === 'tiered') {
 
@@ -300,57 +299,27 @@ function hdm_resolve_b2b_price($product_id, $qty = 1, $explicit_tier = null) {
 
         $details['effective_tier'] = $tier ?: null;
 
-        if ($tier) {
-
-            $tier_meta_keys = [
-                'silver'   => '_hdm_b2b_price_silver',
-                'gold'     => '_hdm_b2b_price_gold',
-                'platinum' => '_hdm_b2b_price_platinum',
-                'vip'      => '_hdm_b2b_price_vip',
-            ];
-            $tier_price_state = hdm_b2b_get_price_meta_state(
-                $product_id,
-                $tier_meta_keys[$tier]
-            );
-
-            if ($tier_price_state['state'] === 'valid') {
-                $net_price = (float) $tier_price_state['value'];
-                $details['source'] = 'tier_price';
-            } elseif (in_array($tier_price_state['state'], ['missing', 'blank'], true)) {
-                $regular_price = hdm_b2b_normalize_price($product->get_regular_price());
-
-                if ($regular_price === false) {
-                    return $details;
-                }
-
-                $net_price = (float) $regular_price;
-                $details['source'] = 'regular_price_fallback';
-                $details['fallback_used'] = true;
-            } else {
-                return $details;
-            }
-
-        } else {
-            $regular_price = hdm_b2b_normalize_price($product->get_regular_price());
-
-            if ($regular_price === false) {
-                return $details;
-            }
-
-            $net_price = (float) $regular_price;
-            $details['source'] = 'regular_price_fallback';
-            $details['fallback_used'] = true;
-        }
-
-        $normalized_price = hdm_b2b_normalize_price($net_price);
-
-        if ($normalized_price === false) {
-            $details['source'] = 'unavailable';
-
+        if (!$tier) {
             return $details;
         }
 
-        $details['price'] = (float) $normalized_price;
+        $tier_meta_keys = [
+            'silver'   => '_hdm_b2b_price_silver',
+            'gold'     => '_hdm_b2b_price_gold',
+            'platinum' => '_hdm_b2b_price_platinum',
+            'vip'      => '_hdm_b2b_price_vip',
+        ];
+        $tier_price_state = hdm_b2b_get_price_meta_state(
+            $product_id,
+            $tier_meta_keys[$tier]
+        );
+
+        if ($tier_price_state['state'] !== 'valid') {
+            return $details;
+        }
+
+        $details['price'] = (float) $tier_price_state['value'];
+        $details['source'] = 'tier_price';
 
         return $details;
 

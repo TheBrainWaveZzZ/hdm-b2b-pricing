@@ -91,25 +91,43 @@ add_shortcode('hdm_debug_user_role', function () {
         ];
 
         if ($pricing_mode === 'tiered') {
-            echo '<p>Tier prices are active. Legacy net-price and quantity-discount metadata is inactive.</p>';
+            $tier_meta_keys = [
+                'silver'   => '_hdm_b2b_price_silver',
+                'gold'     => '_hdm_b2b_price_gold',
+                'platinum' => '_hdm_b2b_price_platinum',
+                'vip'      => '_hdm_b2b_price_vip',
+            ];
+            $configured_state_labels = [
+                'missing' => 'Missing — no tier price is configured',
+                'blank'   => 'Blank — no tier price is configured',
+                'invalid' => 'Invalid — a valid positive tier price is required',
+            ];
+
+            echo '<p>Tier prices are active. Each tier requires its own valid positive price; no WooCommerce price fallback is used. Legacy net-price and quantity-discount metadata is inactive.</p>';
             echo '<table>';
             echo '<thead><tr>';
             echo '<th scope="col">Tier</th>';
-            echo '<th scope="col">Configured tier price</th>';
+            echo '<th scope="col">Configured tier price / status</th>';
             echo '<th scope="col">Effective engine result</th>';
             echo '<th scope="col">Source</th>';
             echo '</tr></thead>';
             echo '<tbody>';
 
             foreach (['silver', 'gold', 'platinum', 'vip'] as $inspector_tier) {
-                $configured_tier_price = hdm_get_tier_price($product_id, $inspector_tier);
+                $configured_price_state = hdm_b2b_get_price_meta_state(
+                    $product_id,
+                    $tier_meta_keys[$inspector_tier]
+                );
                 $price_details = hdm_get_b2b_price_details($product_id, 1, $inspector_tier);
                 $inspector_price = $price_details['price'];
                 $source_label = $source_labels[$price_details['source']] ?? 'Unavailable';
+                $configured_price_display = $configured_price_state['state'] === 'valid'
+                    ? wc_price($configured_price_state['value'])
+                    : esc_html($configured_state_labels[$configured_price_state['state']] ?? 'Invalid — a valid positive tier price is required');
 
                 echo '<tr>';
                 echo '<th scope="row">' . esc_html(ucfirst($inspector_tier)) . '</th>';
-                echo '<td>' . (is_numeric($configured_tier_price) ? wc_price($configured_tier_price) : 'Not configured') . '</td>';
+                echo '<td>' . wp_kses_post($configured_price_display) . '</td>';
                 echo '<td>' . (is_numeric($inspector_price) ? wc_price($inspector_price) : 'No valid B2B price is available.') . '</td>';
                 echo '<td>' . esc_html($source_label) . '</td>';
                 echo '</tr>';
