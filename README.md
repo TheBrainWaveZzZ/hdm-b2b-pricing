@@ -1,342 +1,149 @@
 # HDM B2B Pricing
 
-Professional B2B pricing plugin for WooCommerce.
-
-Developed by HDM bv.
-
----
-
-# Features
-
-## Pricing Engine
-
-- Standard WooCommerce pricing
-- B2B customer role
-- Multiple reseller tiers
-    - Silver
-    - Gold
-    - Platinum
-    - VIP
-- Legacy pricing mode
-- Tier pricing mode
-- Automatic fallback pricing
-- Recommended Retail Price (RRP/MSRP)
-- Guest price visibility options
-- VAT display options
+HDM B2B Pricing provides fail-closed B2B pricing for a controlled WooCommerce
+dealer pilot.
 
----
+Release candidate: `1.0.0-rc.1`
 
-## Customer Management
+## V1 scope
 
-- B2B Customer role
-- Reseller tier assignment
-- Payment term assignment
-- Debug information
-- User Switching compatible
+V1 supports:
 
----
+- WooCommerce Simple Products only;
+- Classic Cart and Checkout;
+- WooCommerce Cart and Checkout Blocks;
+- the `b2b_customer` role;
+- Silver, Gold, Platinum and VIP reseller tiers;
+- legacy B2B net pricing with optional quantity discounts;
+- reseller-tier pricing;
+- guest price display modes;
+- an administrator-only Pricing Inspector; and
+- B2B payment-term assignment and BACS presentation.
 
-## Admin
+Variable, grouped, external, bundle, composite, subscription and every other
+non-simple product type are outside V1. The pilot catalog and purchasing paths
+must prevent B2B customers from purchasing those product types.
 
-- Product B2B Pricing tab
-- Global plugin settings
-- Pricing mode selector
-- Debug mode
-- CSV import
-- Order audit trail (planned)
+## Requirements and tested platform
 
----
+- WordPress 6.5 or later
+- PHP 7.4 or later
+- WooCommerce 10.8 or later
+- Tested WooCommerce version: 10.8.1
 
-## Front-end
+Compatibility beyond the recorded staging environment is not claimed.
 
-- Professional pricing box
-- Login prompt
-- Guest catalogue mode
-- Hide Add-to-Cart
-- Tier pricing display
-- Recommended retail price
-- Future Elementor widget
+## Pricing modes
 
----
+### Legacy mode
 
-# Project Structure
+Each supported product uses one positive B2B net price. Up to two optional
+quantity thresholds can apply percentage discounts. Invalid or incomplete
+optional quantity rules are ignored. A missing or invalid base price makes the
+price unavailable.
 
-```
-hdm-b2b-pricing/
-│
-├── assets/
-│   ├── css/
-│   └── js/
-│
-├── includes/
-│   ├── admin/
-│   ├── frontend/
-│   ├── pricing/
-│   ├── import/
-│   ├── helpers/
-│   └── roles/
-│
-├── languages/
-│
-├── templates/
-│
-├── hdm-b2b-pricing.php
-│
-└── README.md
-```
+### Tiered mode
 
----
+Each dealer uses the exact configured positive price for their assigned tier:
+Silver, Gold, Platinum or VIP. There is no fallback to another tier, the legacy
+price, the WooCommerce regular price or the WooCommerce sale price. A missing
+or invalid assigned-tier price makes the price unavailable.
 
-# Development Environment
+## Fail-closed cart and checkout behavior
 
-Ubuntu & Windows are identical.
+For a B2B customer and a supported Simple Product:
 
-## Requirements
+- the resolver supplies the current price using the current quantity and tier;
+- an unavailable price is neutralized on the in-memory cart product to prevent
+  a retail or sale price from becoming the cart price;
+- direct add-to-cart requests are rejected when no valid B2B price exists;
+- Classic cart and checkout validation reject unavailable lines;
+- Store API checkout validation rejects unavailable lines independently;
+- mixed carts remain invalid while any supported line is unavailable; and
+- removing the invalid line allows totals and checkout to recover.
 
-- Git
-- Docker
-- Docker Compose
-- DDEV
-- VS Code
+The neutralized zero is not a commercial price. Server-side validation must
+remain active; JavaScript and CSS provide presentation only.
 
----
+## Cart and Checkout Blocks
 
-## Local project
+The plugin registers WooCommerce Blocks integration assets and namespaced Store
+API extension data. The extension reports only availability status and a
+customer-facing message. It does not return B2B prices, tier metadata, resolver
+diagnostics, pricing sources, payment terms or other user-specific commercial
+data.
 
-```
-~/projects/wp-plugin-dev
-```
+If the Blocks JavaScript or CSS fails, server-side Store API validation remains
+the checkout enforcement boundary.
 
-Start environment
+## Guest display modes
 
-```bash
-ddev start
-```
+- `hidden`: suppress storefront price HTML for guests.
+- `retail_only`: show normal WooCommerce retail price HTML.
+- `login_message`: suppress price HTML and show a login/request prompt on
+  product pages.
 
-Launch
+Retail and recommended retail prices are public information for V1. These
+display modes are storefront presentation choices, not an API-confidentiality
+layer. B2B prices and internal commercial metadata remain confidential.
 
-```bash
-ddev launch
-```
+Guests cannot purchase while this plugin is active.
 
-Launch admin
+## Pricing Inspector
 
-```bash
-ddev launch wp-admin
-```
+When enabled, users with `manage_woocommerce` can inspect pricing diagnostics
+on product pages. It must be disabled for the production pilot.
 
-Stop
+## User configuration
 
-```bash
-ddev stop
-```
+A pilot dealer must have:
 
----
-
-# Installing WordPress
-
-```bash
-ddev wp core download
-
-ddev wp config create \
-    --dbname=db \
-    --dbuser=db \
-    --dbpass=db \
-    --dbhost=db
-
-ddev wp core install \
-    --url=https://wp-plugin-dev.ddev.site \
-    --title="HDM B2B Dev" \
-    --admin_user=admin \
-    --admin_password=admin \
-    --admin_email=admin@example.com
-```
-
----
-
-# WooCommerce
-
-```bash
-ddev wp plugin install woocommerce --activate
-```
-
----
-
-# Development Plugins
-
-Recommended
-
-- User Switching
-- Query Monitor
-- WP Mail Logging
-- Code Snippets (optional)
-
-Install
-
-```bash
-ddev wp plugin install user-switching --activate
-ddev wp plugin install query-monitor --activate
-ddev wp plugin install wp-mail-logging --activate
-```
-
----
-
-# Git Workflow
-
-Clone
-
-```bash
-git clone git@github.com:USERNAME/hdm-b2b-pricing.git
-```
-
-Daily
-
-```bash
-git pull
-```
-
-After changes
-
-```bash
-git add .
-
-git commit -m "Describe changes"
-
-git push
-```
-
----
-
-# Useful Commands
-
-Plugin list
-
-```bash
-ddev wp plugin list
-```
-
-Activate plugin
-
-```bash
-ddev wp plugin activate hdm-b2b-pricing
-```
-
-Deactivate
-
-```bash
-ddev wp plugin deactivate hdm-b2b-pricing
-```
-
-Flush cache
-
-```bash
-ddev wp cache flush
-```
-
----
-
-# Test Users
-
-Admin
-
-admin / admin
-
-Silver
-
-username: silver
-
-password: password
-
-Gold
-
-username: gold
-
-password: password
-
-Platinum
-
-username: platinum
-
-password: password
-
-VIP
-
-username: vip
-
-password: password
-
----
-
-## Create Test Users
-
-```bash
-# Silver
-ddev wp user create silver silver@test.local --role=b2b_customer --user_pass=password
-ddev wp user meta update silver reseller_tier silver
-
-# Gold
-ddev wp user create gold gold@test.local --role=b2b_customer --user_pass=password
-ddev wp user meta update gold reseller_tier gold
-
-# Platinum
-ddev wp user create platinum platinum@test.local --role=b2b_customer --user_pass=password
-ddev wp user meta update platinum reseller_tier platinum
-
-# VIP
-ddev wp user create vip vip@test.local --role=b2b_customer --user_pass=password
-ddev wp user meta update vip reseller_tier vip
-```
-
----
-
-# Roadmap
-
-## Phase 1
-
-- ✅ Pricing engine
-- ✅ Tier pricing
-- ✅ Guest mode
-- ✅ Admin settings
-- ✅ Product pricing tab
-- ✅ CSV import
-
-## Phase 2
-
-- Order audit trail
-- Debug mode
-- Login improvements
-- Registration workflow
-
-## Phase 3
-
-- Customer approval
-- Dealer dashboard
-- Quotations
-- Discounts
-- Payment terms
-- Reports
-
-## Phase 4
-
-- REST API
-- Elementor widgets
-- Analytics
-- Import/export improvements
-
----
-
-# Coding Standards
-
-- WordPress Coding Standards
-- PHP 8+
-- WooCommerce compatible
-- Prefix everything with `hdm_`
-- Escape output
-- Sanitize input
-- Translation ready
-
----
-
-# License
-
-Internal HDM Development
+1. the `b2b_customer` role;
+2. a valid reseller tier when tiered mode is active; and
+3. an intended payment term: Prepayment, Net 14 days or Net 30 days.
+
+The B2B role is created when the plugin is activated. WooCommerce management
+capabilities do not by themselves grant storefront B2B pricing.
+
+## Known V1 limitations
+
+- Only Simple Products are supported.
+- Product-type scope is enforced operationally in the pilot catalog; the plugin
+  does not add support for or globally disable other product types.
+- The product price box states `Prices excl. VAT`; the pilot configuration must
+  use and verify tax-exclusive B2B presentation.
+- Retail users do not receive the BACS gateway through this plugin.
+- There is no CSV importer.
+- There is no automatic tier fallback.
+- There is no configurable VAT-display feature.
+- Public WooCommerce product APIs may expose normal retail storefront data.
+
+## Release installation
+
+1. Back up the database and preserve the previous known-good plugin archive.
+2. Record the release commit SHA, archive filename and SHA-256 checksum.
+3. Install the exact release archive on staging.
+4. Confirm WordPress reports version `1.0.0-rc.1`.
+5. Run the release smoke tests in [RELEASE.md](RELEASE.md).
+6. Rehearse rollback and cache purging on staging.
+7. Install the same verified archive for the restricted pilot.
+8. Purge application, object, page and CDN caches.
+9. Repeat the production smoke checks before admitting pilot orders.
+
+Do not build a new archive between staging approval and pilot deployment.
+
+## Rollback
+
+1. Stop new pilot checkout traffic.
+2. Restore the previous known-good plugin archive.
+3. Restore the database backup only when the deployment changed data or the
+   rollback owner determines it is required.
+4. Purge application, object, page and CDN caches.
+5. Verify retail checkout and one known-good B2B cart.
+6. Record the rollback time, owner, archive checksum and result.
+
+Detailed release records and test evidence belong in [RELEASE.md](RELEASE.md).
+
+## License
+
+Internal HDM development.

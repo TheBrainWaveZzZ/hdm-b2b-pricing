@@ -1,9 +1,15 @@
 <?php
 /**
- * Plugin Name: HDM B2B Pricing Prototype
- * Description: Scope 1/2 - Custom B2B pricing prototype for WooCommerce.
- * Version: 0.2.2
+ * Plugin Name: HDM B2B Pricing
+ * Description: Fail-closed B2B pricing for WooCommerce Simple Products in Classic and Block Cart and Checkout.
+ * Version: 1.0.0-rc.1
+ * Requires at least: 6.5
+ * Requires PHP: 7.4
+ * Requires Plugins: woocommerce
+ * WC requires at least: 10.8
+ * WC tested up to: 10.8.1
  * Author: HDM
+ * Text Domain: hdm-b2b-pricing
  */
 
 if (!defined('ABSPATH')) {
@@ -15,6 +21,7 @@ if (!defined('ABSPATH')) {
  */
 define('HDM_B2B_PLUGIN_PATH', plugin_dir_path(__FILE__));
 define('HDM_B2B_PLUGIN_URL', plugin_dir_url(__FILE__));
+define('HDM_B2B_VERSION', '1.0.0-rc.1');
 
 /**
  * Create B2B customer role on plugin activation

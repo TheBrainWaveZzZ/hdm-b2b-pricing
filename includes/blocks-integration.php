@@ -107,5 +107,5 @@ function hdm_b2b_get_asset_version($relative_path) {
 
     $path = HDM_B2B_PLUGIN_PATH . ltrim($relative_path, '/');
 
-    return file_exists($path) ? (string) filemtime($path) : '0.2.2';
+    return file_exists($path) ? (string) filemtime($path) : HDM_B2B_VERSION;
 }

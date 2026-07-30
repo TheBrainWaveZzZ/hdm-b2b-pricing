@@ -20,6 +20,6 @@ function hdm_b2b_enqueue_assets() {
         'hdm-b2b-pricing',
         HDM_B2B_PLUGIN_URL . 'assets/css/b2b-pricing.css',
         [],
-        '0.2'
+        HDM_B2B_VERSION
     );
 }
