@@ -1,0 +1,27 @@
+/**
+ * Unavailable B2B price presentation for Cart and Checkout Blocks.
+ */
+
+.hdm-b2b-pricing-unavailable .wc-block-cart-item__prices,
+.hdm-b2b-pricing-unavailable .wc-block-cart-item__total-price-and-sale-badge-wrapper,
+.hdm-b2b-pricing-unavailable .wc-block-components-order-summary-item__individual-prices,
+.hdm-b2b-pricing-unavailable .wc-block-components-order-summary-item__total-price {
+	display: none;
+}
+
+/*
+ * Hide only WooCommerce's direct-child screen-reader price in unavailable
+ * order-summary items. cartItemScreenReaderPrice cannot omit its <price/>
+ * placeholder, while the accessible item name already contains our message.
+ */
+.wc-block-components-order-summary-item.hdm-b2b-pricing-unavailable
+	> .screen-reader-text {
+	display: none;
+}
+
+.hdm-b2b-pricing-cart-unavailable .wc-block-components-totals-item__value,
+.hdm-b2b-pricing-cart-unavailable .wc-block-components-totals-footer-item-tax-value,
+.hdm-b2b-pricing-cart-unavailable .wc-block-components-shipping-rates-control__secondary-label,
+.hdm-b2b-pricing-cart-unavailable .wc-block-components-checkout-place-order-button__price {
+	visibility: hidden;
+}

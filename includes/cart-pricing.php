@@ -45,15 +45,37 @@ function hdm_apply_b2b_cart_prices($cart) {
             continue;
         }
 
-        $b2b_price = hdm_get_b2b_price($product_id, $qty);
+        $price_details = hdm_get_b2b_price_details($product_id, $qty);
+        $b2b_price = $price_details['price'];
 
         if ($b2b_price !== false) {
             $cart_item['data']->set_price($b2b_price);
+            $cart_item['data']->set_regular_price($b2b_price);
+            $cart_item['data']->set_sale_price('');
             unset($cart->cart_contents[$cart_item_key]['hdm_b2b_price_unavailable']);
         } elseif ($cart_item['data']->is_type('simple')) {
+            hdm_neutralize_unavailable_cart_item_price($cart_item['data']);
             $cart->cart_contents[$cart_item_key]['hdm_b2b_price_unavailable'] = true;
         }
     }
+}
+
+/**
+ * IMPORTANT
+ *
+ * This zero price is NOT a commercial selling price.
+ *
+ * It exists only on the in-memory cart product to prevent retail price leakage
+ * through WooCommerce Store API calculations and serialization. Independent
+ * server-side validation prevents the item from being ordered.
+ *
+ * @param WC_Product $product Cart item product instance.
+ */
+function hdm_neutralize_unavailable_cart_item_price($product) {
+
+    $product->set_price(0);
+    $product->set_regular_price(0);
+    $product->set_sale_price('');
 }
 
 /**
@@ -136,6 +158,17 @@ function hdm_b2b_cart_has_unavailable_price() {
 }
 
 /**
+ * Get the customer-facing checkout error for an unavailable cart line.
+ */
+function hdm_b2b_get_unavailable_cart_item_message($cart_item) {
+
+    return sprintf(
+        __('%s currently has no available B2B price. Remove it from your cart or contact us before checking out.', 'hdm-b2b-pricing'),
+        $cart_item['data']->get_name()
+    );
+}
+
+/**
  * Block the cart and checkout while an unavailable line remains.
  */
 function hdm_validate_b2b_cart_items() {
@@ -149,12 +182,9 @@ function hdm_validate_b2b_cart_items() {
             continue;
         }
 
-        $message = sprintf(
-            __('%s currently has no available B2B price. Remove it from your cart or contact us before checking out.', 'hdm-b2b-pricing'),
-            $cart_item['data']->get_name()
+        hdm_b2b_add_unique_notice(
+            hdm_b2b_get_unavailable_cart_item_message($cart_item)
         );
-
-        hdm_b2b_add_unique_notice($message);
     }
 }
 
@@ -178,10 +208,7 @@ function hdm_validate_b2b_checkout($data, $errors) {
 
         $errors->add(
             'hdm_b2b_price_unavailable_' . sanitize_key($cart_item_key),
-            sprintf(
-                __('%s currently has no available B2B price. Remove it from your cart or contact us before checking out.', 'hdm-b2b-pricing'),
-                $cart_item['data']->get_name()
-            )
+            hdm_b2b_get_unavailable_cart_item_message($cart_item)
         );
     }
 }
