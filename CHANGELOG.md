@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 where practical. This release candidate uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0-rc.2] - 2026-07-31
+
+### Added
+
+- Declared compatibility with WooCommerce High-Performance Order Storage
+  (`custom_order_tables`) after auditing order access for HPOS compatibility.
+
 ## [1.0.0-rc.1] - 2026-07-30
 
 ### Added
